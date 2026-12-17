@@ -29,6 +29,8 @@ button.go{background:var(--ok)}
 #conn button{flex:1 1 auto}
 #state{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px}
 #dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+#wakeRow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mut)}
+#wakeRow input{width:18px;height:18px;accent-color:var(--acc)}
 #dot.on{background:var(--ok)}#dot.busy{background:var(--warn)}#dot.bad{background:var(--err)}
 </style>
 <section class="card">
@@ -38,6 +40,7 @@ button.go{background:var(--ok)}
     <button id="btnConnectAny" class="ghost">Όλες οι συσκευές</button>
     <button id="btnDisconnect" class="ghost" disabled>Αποσύνδεση</button>
   </div>
+  <label id="wakeRow"><input type="checkbox" id="wakeChk" checked> Να μην σβήνει η οθόνη κατά την προπόνηση</label>
   <p class="mut" id="hint" style="margin:10px 0 0">Άναψε τον διάδρομο, πάτα <b>Σύνδεση</b> και διάλεξε τη συσκευή (π.χ. YS-TW2 / YESOUL…).</p>
 </section>
 
@@ -85,11 +88,36 @@ button.go{background:var(--ok)}
 #steps-cfg label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
 #steps-cfg input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
 #srcTxt{margin-top:8px;font-size:13px;color:var(--mut)}
+#cal{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+#cal .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
+#calHint{font-size:13px;margin:0 0 10px}
+#cal button{width:100%}
+#calBtns{display:flex;gap:8px;margin-top:10px}
+#calBtns button{flex:1}
+#calLive{font:700 20px var(--mono);color:var(--fg);margin:10px 0 4px;font-variant-numeric:tabular-nums}
+#calResult:not(:empty){margin-top:10px;padding:10px;border-radius:8px;background:rgba(63,185,80,.12);border:1px solid var(--ok);font-size:13px}
+#calResult.bad{background:rgba(248,81,73,.12);border-color:var(--err)}
 </style>
 <section class="card" id="steps-cfg">
   <label for="stride">Μήκος διασκελισμού (m) — για υπολογισμό βημάτων όταν ο διάδρομος δεν τα στέλνει</label>
-  <input id="stride" type="number" min="0.3" max="1.2" step="0.01" value="0.70">
+  <input id="stride" type="number" min="0.3" max="1.2" step="0.01" value="0.62">
   <div id="srcTxt">Πηγή βημάτων: —</div>
+
+  <div id="cal">
+    <div class="lbl mut">Βαθμονόμηση — βρες τον δικό σου διασκελισμό</div>
+    <p class="mut" id="calHint">Ξεκίνα να περπατάς, πάτα Έναρξη μέτρησης και μέτρα τα βήματά σου (50-100 αρκούν).</p>
+    <button class="ghost" id="btnCalStart">Έναρξη μέτρησης</button>
+    <div id="calStep2" hidden>
+      <div id="calLive" class="mut"></div>
+      <label for="calSteps" style="margin-top:8px">Πόσα βήματα μέτρησες;</label>
+      <input id="calSteps" type="number" min="5" step="1" inputmode="numeric" placeholder="π.χ. 80">
+      <div id="calBtns">
+        <button id="btnCalDone">Υπολογισμός</button>
+        <button class="ghost" id="btnCalCancel">Άκυρο</button>
+      </div>
+    </div>
+    <div id="calResult"></div>
+  </div>
 </section>
 
 <style>
@@ -150,7 +178,7 @@ function render(){
   $('mTime').textContent=fmtT(cur.time);
   let steps;
   if(stepSrc==='cadence'){steps=stepsAcc}
-  else{const st=parseFloat($('stride').value)||0.70;steps=cur.dist/st}
+  else{const st=parseFloat($('stride').value)||0.62;steps=cur.dist/st}
   $('mSteps').textContent=Math.round(steps).toLocaleString('el-GR');
   $('srcTxt').textContent='Πηγή βημάτων: '+(stepSrc==='cadence'?'πραγματική καντέντσα από τον διάδρομο (RSC)':'εκτίμηση από απόσταση ÷ διασκελισμό');
   $('spdVal').textContent=target.toFixed(1);
@@ -252,6 +280,7 @@ async function connect(any){
     $('btnDisconnect').disabled=false;
     $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=!hasCtl;
     $('noctl').style.display=hasCtl?'none':'block';
+    wakeOn();
     if(!ticker)ticker=setInterval(()=>{if(cur.speed>0&&t0)cur.time=(Date.now()-t0)/1000;render()},1000);
     render();
   }catch(err){
@@ -260,11 +289,59 @@ async function connect(any){
   }
 }
 
-function onDisc(){
-  setState('Αποσυνδέθηκε','bad');cp=null;hasCtl=false;
-  $('btnConnect').disabled=$('btnConnectAny').disabled=false;
-  $('btnDisconnect').disabled=$('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=true;
+/* ---- Screen Wake Lock: keep the phone awake while training ---- */
+let wake=null;
+async function wakeOn(){
+  if(!$('wakeChk').checked||!('wakeLock' in navigator))return;
+  try{wake=await navigator.wakeLock.request('screen');
+    wake.addEventListener('release',()=>{wake=null});
+    diag('✓ Οθόνη κλειδωμένη (wake lock)')}
+  catch(e){diag('Wake lock: '+e.message)}
+}
+async function wakeOff(){try{await wake?.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&!wake&&dev&&dev.gatt&&dev.gatt.connected)wakeOn();
+});
+$('wakeChk').addEventListener('change',()=>$('wakeChk').checked?wakeOn():wakeOff());
+
+/* ---- Auto-reconnect after a dropout ---- */
+let reTries=0,reTimer=null;
+async function tryReconnect(){
+  if(!dev||!$('wakeChk')||reTries>=10){if(reTries>=10)setState('Δεν επανασυνδέθηκε — πάτα Σύνδεση','bad');return}
+  reTries++;
+  setState('Επανασύνδεση… ('+reTries+')','busy');
+  try{
+    const gatt=await dev.gatt.connect();
+    const svcs=await gatt.getPrimaryServices();
+    const ftms=svcs.find(s=>s.uuid===FTMS);
+    if(ftms){const chs=await ftms.getCharacteristics();
+      const td=chs.find(c=>c.uuid===TREADMILL_DATA);
+      if(td){await td.startNotifications();td.addEventListener('characteristicvaluechanged',onTreadmill)}
+      cp=chs.find(c=>c.uuid===CONTROL_POINT)||null;
+      if(cp)hasCtl=await requestControl();
+    }
+    const rsc=svcs.find(s=>s.uuid===RSC);
+    if(rsc){try{const m=await rsc.getCharacteristic(RSC_MEAS);await m.startNotifications();
+      m.addEventListener('characteristicvaluechanged',onRSC)}catch(e){}}
+    reTries=0;
+    setState('Συνδεδεμένο: '+(dev.name||'συσκευή'),'on');
+    $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=!hasCtl;
+    diag('✓ επανασύνδεση ok');
+    wakeOn();
+  }catch(e){diag('επανασύνδεση '+reTries+' απέτυχε: '+e.message);
+    reTimer=setTimeout(tryReconnect,Math.min(2000*reTries,10000))}
+}
+
+function onDisc(manual){
+  cp=null;hasCtl=false;
+  $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=true;
   diag('— αποσύνδεση —');
+  if(manual===true||!dev){
+    setState('Αποσυνδέθηκε','bad');
+    $('btnConnect').disabled=$('btnConnectAny').disabled=false;
+    $('btnDisconnect').disabled=true;wakeOff();return;
+  }
+  reTries=0;clearTimeout(reTimer);tryReconnect();
 }
 
 /* ---- History (best effort) ---- */
@@ -281,7 +358,7 @@ function drawHist(){
     ul.appendChild(li)});
 }
 $('btnSave').onclick=()=>{
-  const st=parseFloat($('stride').value)||0.70;
+  const st=parseFloat($('stride').value)||0.62;
   const steps=stepSrc==='cadence'?stepsAcc:cur.dist/st;
   const h=loadHist();h.push({at:Date.now(),km:cur.dist/1000,steps,sec:cur.time,kcal:Math.round(cur.kcal)});
   saveHist(h);drawHist();
@@ -295,10 +372,46 @@ $('btnCopy').onclick=async()=>{
   catch(e){$('btnCopy').textContent='Δεν έγινε αντιγραφή'}
 };
 
+/* ---- Calibration: measure the real stride length ---- */
+let calStart=null, calTimer=null;
+function calLive(){
+  if(calStart===null)return;
+  const m=cur.dist-calStart;
+  $('calLive').textContent='Απόσταση μέχρι τώρα: '+m.toFixed(1)+' m';
+}
+$('btnCalStart').onclick=()=>{
+  calStart=cur.dist;
+  $('btnCalStart').hidden=true;
+  $('calStep2').hidden=false;
+  $('calResult').textContent='';$('calResult').className='';
+  $('calHint').textContent='Περπάτα και μέτρα τα βήματα. Όταν σταματήσεις το μέτρημα, γράψε πόσα έκανες.';
+  calLive();calTimer=setInterval(calLive,1000);
+};
+function calEnd(){clearInterval(calTimer);calTimer=null;calStart=null;
+  $('btnCalStart').hidden=false;$('calStep2').hidden=true;
+  $('calHint').textContent='Ξεκίνα να περπατάς, πάτα Έναρξη μέτρησης και μέτρα τα βήματά σου (50-100 αρκούν).';
+}
+$('btnCalCancel').onclick=()=>{calEnd();$('calSteps').value=''};
+$('btnCalDone').onclick=()=>{
+  const n=parseInt($('calSteps').value,10);
+  const m=cur.dist-(calStart===null?cur.dist:calStart);
+  const r=$('calResult');
+  if(!n||n<5){r.className='bad';r.textContent='Γράψε πόσα βήματα μέτρησες (τουλάχιστον 5).';return}
+  if(m<2){r.className='bad';r.textContent='Η απόσταση δεν προχώρησε — ελέγξε ότι ο διάδρομος είναι συνδεδεμένος και κινείται.';return}
+  const stride=m/n;
+  if(stride<0.25||stride>1.5){r.className='bad';
+    r.textContent='Βγήκε '+stride.toFixed(2)+' m — μάλλον έγινε λάθος στο μέτρημα. Δοκίμασε ξανά με περισσότερα βήματα.';return}
+  $('stride').value=stride.toFixed(2);
+  try{localStorage.setItem('yesoul-stride',stride.toFixed(2))}catch(e){}
+  r.className='';
+  r.textContent='✓ Διασκελισμός: '+stride.toFixed(2)+' m ('+m.toFixed(1)+' m σε '+n+' βήματα). Αποθηκεύτηκε — τα βήματα διορθώθηκαν και αναδρομικά.';
+  $('calSteps').value='';calEnd();render();
+};
+
 /* ---- Wiring ---- */
 $('btnConnect').onclick=()=>connect(false);
 $('btnConnectAny').onclick=()=>connect(true);
-$('btnDisconnect').onclick=()=>{try{dev&&dev.gatt.connected&&dev.gatt.disconnect()}catch(e){}onDisc()};
+$('btnDisconnect').onclick=()=>{clearTimeout(reTimer);const d=dev;dev=null;try{d&&d.gatt.connected&&d.gatt.disconnect()}catch(e){}onDisc(true)};
 $('btnMinus').onclick=()=>{target=Math.max(minS,+(target-stepS).toFixed(2));render();if(hasCtl)setSpeed(target)};
 $('btnPlus').onclick =()=>{target=Math.min(maxS,+(target+stepS).toFixed(2));render();if(hasCtl)setSpeed(target)};
 $('btnApply').onclick=()=>setSpeed(target);
