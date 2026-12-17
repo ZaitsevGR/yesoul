@@ -4,34 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yesoul W2 Control</title>
-<meta name="claude:search" content="Χειριστήριο Bluetooth για διάδρομο Yesoul W2 walking pad. Συνδέεται μέσω Web Bluetooth (FTMS) και δείχνει ταχύτητα, απόσταση, βήματα, χρόνο και θερμίδες σε μεγάλα νούμερα, με κουμπιά start, stop και ρύθμισης ταχύτητας. Έχει ιστορικό προπονήσεων και πίνακα διαγνωστικών για το BLE. Μοιάζει με τα apps Treadmill Pro και Treadmill Assistant.">
+<meta name="claude:search" content="Χειριστήριο Bluetooth για διάδρομο Yesoul W2 walking pad, με δύο καρτέλες. Η πρώτη δείχνει ταχύτητα, απόσταση, βήματα, χρόνο και θερμίδες ζωντανά και ελέγχει τον διάδρομο. Η δεύτερη έχει στόχους βημάτων και λεπτών, στατιστικά εβδομάδας και μήνα, γράφημα 14 ημερών, συχνότητα προπονήσεων και ιστορικό. Μοιάζει με τα apps Treadmill Pro και Treadmill Assistant.">
 <style>
-:root{--bg:#0d1117;--card:#161b22;--line:#262d38;--fg:#e6edf3;--mut:#8b949e;--acc:#2f81f7;--ok:#3fb950;--warn:#d29922;--err:#f85149;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
-@media (prefers-color-scheme:light){:root{--bg:#f6f8fa;--card:#fff;--line:#d9dee3;--fg:#1f2328;--mut:#636c76}}
+:root{
+ --bg:#0b0f16;--card:#141a23;--card2:#1a222e;--line:#252e3b;--fg:#e9eff6;--mut:#8b98a9;
+ --c1:#3b8bf7;--c2:#36c77e;--c3:#f0b429;--c4:#a371f7;--c5:#f2564d;
+ --mono:ui-monospace,SFMono-Regular,Menlo,monospace;--r:14px}
+@media (prefers-color-scheme:light){:root{--bg:#f2f5f9;--card:#fff;--card2:#f7f9fc;--line:#dde3eb;--fg:#17202c;--mut:#5f6b7a}}
 *{box-sizing:border-box}
-body{margin:0;padding:12px 12px calc(28px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;max-width:560px;margin-inline:auto}
-h1{font-size:18px;margin:4px 0 12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
-button{font:inherit;font-weight:600;color:#fff;background:var(--acc);border:0;border-radius:10px;padding:12px 16px;cursor:pointer}
-button:disabled{opacity:.4;cursor:not-allowed}
+body{margin:0;padding:14px 14px calc(30px + env(safe-area-inset-bottom));background:var(--bg);color:var(--fg);
+ font:15px/1.5 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;max-width:580px;margin-inline:auto;-webkit-tap-highlight-color:transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:15px;margin-bottom:12px}
+button{font:inherit;font-weight:600;color:#fff;background:var(--c1);border:0;border-radius:11px;padding:12px 16px;cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
 button.ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
-button.stop{background:var(--err)}
-button.go{background:var(--ok)}
+.lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
 .mut{color:var(--mut);font-size:13px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>Yesoul W2 — Χειριστήριο</h1>
 
 <style>
-#conn{display:flex;gap:8px;flex-wrap:wrap}
-#conn button{flex:1 1 auto}
-#state{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:14px}
-#dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
-#wakeRow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--mut)}
-#wakeRow input{width:18px;height:18px;accent-color:var(--acc)}
-#dot.on{background:var(--ok)}#dot.busy{background:var(--warn)}#dot.bad{background:var(--err)}
+header{margin:2px 0 14px}
+h1{font-size:19px;margin:0;background:linear-gradient(90deg,var(--c1),var(--c4));-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+#tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:12px}
+#tabs button{flex:1;background:transparent;color:var(--mut);padding:9px 0;border-radius:9px;font-size:14px}
+#tabs button[aria-selected=true]{background:var(--card2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+</style>
+<header>
+  <h1>Yesoul W2</h1>
+  <div id="tabs" role="tablist">
+    <button role="tab" id="tabTrain" aria-selected="true">Προπόνηση</button>
+    <button role="tab" id="tabStats" aria-selected="false">Στατιστικά</button>
+  </div>
+</header>
+
+<main id="viewTrain">
+
+<style>
+#state{display:flex;align-items:center;gap:9px;margin-bottom:11px;font-size:14px;font-weight:600}
+#dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none;box-shadow:0 0 0 4px rgba(139,152,169,.15)}
+#dot.on{background:var(--c2);box-shadow:0 0 0 4px rgba(54,199,126,.18)}
+#dot.busy{background:var(--c3);box-shadow:0 0 0 4px rgba(240,180,41,.18)}
+#dot.bad{background:var(--c5);box-shadow:0 0 0 4px rgba(242,86,77,.18)}
+#conn{display:flex;gap:8px;flex-wrap:wrap}#conn button{flex:1 1 auto}
+#wakeRow{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:13px;color:var(--mut)}
+#wakeRow input{width:18px;height:18px;accent-color:var(--c1)}
 </style>
 <section class="card">
   <div id="state"><span id="dot"></span><span id="stateTxt">Αποσυνδεδεμένο</span></div>
@@ -41,75 +61,86 @@ button.go{background:var(--ok)}
     <button id="btnDisconnect" class="ghost" disabled>Αποσύνδεση</button>
   </div>
   <label id="wakeRow"><input type="checkbox" id="wakeChk" checked> Να μην σβήνει η οθόνη κατά την προπόνηση</label>
-  <p class="mut" id="hint" style="margin:10px 0 0">Άναψε τον διάδρομο, πάτα <b>Σύνδεση</b> και διάλεξε τη συσκευή (π.χ. YS-TW2 / YESOUL…).</p>
+  <p class="mut" id="hint" style="margin:10px 0 0">Άναψε τον διάδρομο, πάτα <b>Σύνδεση</b> και διάλεξε τη συσκευή.</p>
 </section>
 
 <style>
-#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.met{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.met .lbl{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.met .val{font:700 32px/1.1 var(--mono);margin-top:4px;font-variant-numeric:tabular-nums}
-.met .u{font-size:14px;font-weight:600;color:var(--mut);margin-left:3px}
-.met.wide{grid-column:1/-1}
-.met.wide .val{font-size:40px}
+#hero{background:linear-gradient(135deg,rgba(59,139,247,.22),rgba(163,113,247,.14));border:1px solid var(--line);
+ border-radius:var(--r);padding:18px;margin-bottom:12px;text-align:center}
+#hero .val{font:700 56px/1 var(--mono);font-variant-numeric:tabular-nums;margin:6px 0 2px;
+ background:linear-gradient(90deg,var(--c1),var(--c4));-webkit-background-clip:text;background-clip:text;color:transparent}
+#hero .u{font-size:14px;color:var(--mut);font-weight:600}
+#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.met{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--k);border-radius:var(--r);padding:12px 14px}
+.met .val{font:700 27px/1.1 var(--mono);margin-top:5px;font-variant-numeric:tabular-nums;color:var(--k)}
+.met .u{font-size:13px;font-weight:600;color:var(--mut);margin-left:3px}
 </style>
+<div id="hero">
+  <div class="lbl">Ταχύτητα</div>
+  <div class="val" id="mSpeed">0.0</div>
+  <div class="u">km/h</div>
+</div>
 <section id="grid">
-  <div class="met wide"><div class="lbl">Ταχύτητα</div><div class="val"><span id="mSpeed">0.0</span><span class="u">km/h</span></div></div>
-  <div class="met"><div class="lbl">Απόσταση</div><div class="val"><span id="mDist">0.00</span><span class="u">km</span></div></div>
-  <div class="met"><div class="lbl">Βήματα</div><div class="val" id="mSteps">0</div></div>
-  <div class="met"><div class="lbl">Χρόνος</div><div class="val" id="mTime">00:00</div></div>
-  <div class="met"><div class="lbl">Θερμίδες</div><div class="val"><span id="mKcal">0</span><span class="u">kcal</span></div></div>
+  <div class="met" style="--k:var(--c2)"><div class="lbl">Απόσταση</div><div class="val"><span id="mDist">0.00</span><span class="u">km</span></div></div>
+  <div class="met" style="--k:var(--c3)"><div class="lbl">Βήματα</div><div class="val" id="mSteps">0</div></div>
+  <div class="met" style="--k:var(--c4)"><div class="lbl">Χρόνος</div><div class="val" id="mTime">00:00</div></div>
+  <div class="met" style="--k:var(--c5)"><div class="lbl">Θερμίδες</div><div class="val"><span id="mKcal">0</span><span class="u">kcal</span></div></div>
 </section>
 
 <style>
-#ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#ctl .full{grid-column:1/-1}
-#spd{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
-#spd button{width:56px;padding:14px 0;font-size:20px}
-#spdVal{flex:1;text-align:center;font:700 26px var(--mono);font-variant-numeric:tabular-nums}
-#noctl{display:none;color:var(--warn);font-size:13px;margin-top:8px}
+#spd{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+#spd button{width:58px;padding:14px 0;font-size:22px}
+#spdVal{flex:1;text-align:center;font:700 28px var(--mono);font-variant-numeric:tabular-nums}
+#ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ctl .full{grid-column:1/-1}
+#btnStart{background:var(--c2)}#btnStop{background:var(--c5)}
+#noctl{display:none;color:var(--c3);font-size:13px;margin-top:9px}
 </style>
 <section class="card">
-  <div class="lbl mut" style="margin-bottom:6px">Έλεγχος ταχύτητας</div>
+  <div class="lbl">Έλεγχος ταχύτητας</div>
   <div id="spd">
     <button class="ghost" id="btnMinus">−</button>
     <div id="spdVal">1.0</div>
     <button class="ghost" id="btnPlus">+</button>
   </div>
   <div id="ctl">
-    <button class="go" id="btnStart" disabled>Έναρξη</button>
-    <button class="stop" id="btnStop" disabled>Στοπ</button>
-    <button class="ghost full" id="btnApply" disabled>Εφαρμογή ταχύτητας στον διάδρομο</button>
+    <button id="btnStart" disabled>Έναρξη</button>
+    <button id="btnStop" disabled>Στοπ</button>
+    <button class="ghost full" id="btnApply" disabled>Εφαρμογή ταχύτητας</button>
   </div>
-  <div id="noctl">Ο διάδρομος δεν δέχεται εντολές μέσω Bluetooth (μόνο ανάγνωση δεδομένων).</div>
+  <div id="noctl">Ο διάδρομος δεν δέχεται εντολές μέσω Bluetooth (μόνο ανάγνωση).</div>
 </section>
 
 <style>
-#steps-cfg label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}
-#steps-cfg input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
-#srcTxt{margin-top:8px;font-size:13px;color:var(--mut)}
+#saveRow{display:flex;gap:8px}#saveRow button{flex:1}
+#btnSave{background:var(--c2)}
 #cal{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
-#cal .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}
-#calHint{font-size:13px;margin:0 0 10px}
 #cal button{width:100%}
-#calBtns{display:flex;gap:8px;margin-top:10px}
-#calBtns button{flex:1}
-#calLive{font:700 20px var(--mono);color:var(--fg);margin:10px 0 4px;font-variant-numeric:tabular-nums}
-#calResult:not(:empty){margin-top:10px;padding:10px;border-radius:8px;background:rgba(63,185,80,.12);border:1px solid var(--ok);font-size:13px}
-#calResult.bad{background:rgba(248,81,73,.12);border-color:var(--err)}
+#calBtns{display:flex;gap:8px;margin-top:10px}#calBtns button{flex:1}
+#calLive{font:700 20px var(--mono);margin:10px 0 4px;font-variant-numeric:tabular-nums;color:var(--c2)}
+#calResult:not(:empty){margin-top:10px;padding:10px;border-radius:10px;background:rgba(54,199,126,.12);border:1px solid var(--c2);font-size:13px}
+#calResult.bad{background:rgba(242,86,77,.12);border-color:var(--c5)}
+#srcTxt{margin-top:9px;font-size:13px;color:var(--mut)}
+label.fld{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px}
 </style>
-<section class="card" id="steps-cfg">
-  <label for="stride">Μήκος διασκελισμού (m) — για υπολογισμό βημάτων όταν ο διάδρομος δεν τα στέλνει</label>
+<section class="card">
+  <div class="lbl">Τρέχουσα προπόνηση</div>
+  <div id="saveRow" style="margin-top:10px">
+    <button id="btnSave" disabled>Αποθήκευση</button>
+    <button class="ghost" id="btnReset">Μηδενισμός</button>
+  </div>
+  <p class="mut" style="margin:9px 0 0">Αποθηκεύεται αυτόματα όταν σταματήσεις για πάνω από ενάμισι λεπτό.</p>
+
+  <label class="fld" for="stride">Μήκος διασκελισμού (m)</label>
   <input id="stride" type="number" min="0.3" max="1.2" step="0.01" value="0.62">
   <div id="srcTxt">Πηγή βημάτων: —</div>
 
   <div id="cal">
-    <div class="lbl mut">Βαθμονόμηση — βρες τον δικό σου διασκελισμό</div>
-    <p class="mut" id="calHint">Ξεκίνα να περπατάς, πάτα Έναρξη μέτρησης και μέτρα τα βήματά σου (50-100 αρκούν).</p>
+    <div class="lbl">Βαθμονόμηση — βρες τον δικό σου διασκελισμό</div>
+    <p class="mut" id="calHint" style="margin:7px 0 10px">Ξεκίνα να περπατάς, πάτα Έναρξη μέτρησης και μέτρα τα βήματά σου (50-100 αρκούν).</p>
     <button class="ghost" id="btnCalStart">Έναρξη μέτρησης</button>
     <div id="calStep2" hidden>
-      <div id="calLive" class="mut"></div>
-      <label for="calSteps" style="margin-top:8px">Πόσα βήματα μέτρησες;</label>
+      <div id="calLive"></div>
+      <label class="fld" for="calSteps">Πόσα βήματα μέτρησες;</label>
       <input id="calSteps" type="number" min="5" step="1" inputmode="numeric" placeholder="π.χ. 80">
       <div id="calBtns">
         <button id="btnCalDone">Υπολογισμός</button>
@@ -121,86 +152,159 @@ button.go{background:var(--ok)}
 </section>
 
 <style>
-#hist{list-style:none;padding:0;margin:0;font-size:14px}
-#hist li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-#hist li:last-child{border-bottom:0}
-#hist .d{color:var(--mut);font-size:13px}
-#histBtns{display:flex;gap:8px;margin-top:10px}
-#histBtns button{flex:1}
+#diag{font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto;
+ background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--mut)}
+details summary{cursor:pointer;font-size:14px;font-weight:600}
 </style>
 <section class="card">
-  <div class="lbl mut" style="margin-bottom:8px">Ιστορικό</div>
-  <ul id="hist"><li class="mut">Καμία προπόνηση ακόμα.</li></ul>
-  <div id="histBtns">
-    <button class="ghost" id="btnSave" disabled>Αποθήκευση session</button>
-    <button class="ghost" id="btnCopy">Αντιγραφή CSV</button>
+  <details><summary>Διαγνωστικά BLE</summary>
+    <p class="mut" style="margin:8px 0">Τι βρέθηκε στη συσκευή.</p>
+    <div id="diag">—</div>
+  </details>
+</section>
+</main>
+
+<main id="viewStats" hidden>
+
+<style>
+.goal{margin-bottom:16px}
+.goal:last-of-type{margin-bottom:0}
+.goal .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.goal .now{font:700 17px var(--mono);color:var(--k);font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--k),color-mix(in srgb,var(--k) 55%,#fff));transition:width .4s}
+.goal .sub{font-size:12px;color:var(--mut);margin-top:6px}
+#goalEdit{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#goalEdit label{font-size:12px;color:var(--mut)}
+</style>
+<section class="card">
+  <div class="lbl">Στόχοι</div>
+  <div style="margin-top:12px">
+    <div class="goal" style="--k:var(--c3)">
+      <div class="top"><span class="mut">Βήματα σήμερα</span><span class="now" id="gStepsNow">0</span></div>
+      <div class="bar"><i id="gStepsBar" style="width:0"></i></div>
+      <div class="sub" id="gStepsSub"></div>
+    </div>
+    <div class="goal" style="--k:var(--c4)">
+      <div class="top"><span class="mut">Λεπτά αυτή την εβδομάδα</span><span class="now" id="gMinNow">0</span></div>
+      <div class="bar"><i id="gMinBar" style="width:0"></i></div>
+      <div class="sub" id="gMinSub"></div>
+    </div>
+  </div>
+  <div id="goalEdit">
+    <div><label for="goalSteps">Στόχος βημάτων/ημέρα</label><input id="goalSteps" type="number" min="500" step="500" value="8000"></div>
+    <div><label for="goalMin">Στόχος λεπτών/εβδομάδα</label><input id="goalMin" type="number" min="30" step="15" value="150"></div>
   </div>
 </section>
 
 <style>
-#diag{font:12px/1.5 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:200px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--mut)}
-details summary{cursor:pointer;font-size:14px;font-weight:600}
+#sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 10px;text-align:center}
+.stat .v{font:700 21px/1.1 var(--mono);color:var(--k);font-variant-numeric:tabular-nums}
+.stat .l{font-size:11px;color:var(--mut);margin-top:5px;text-transform:uppercase;letter-spacing:.04em}
+#period{display:flex;gap:6px;margin-bottom:10px}
+#period button{flex:1;background:transparent;color:var(--mut);border:1px solid var(--line);padding:8px 0;font-size:13px;border-radius:10px}
+#period button[aria-pressed=true]{background:var(--card);color:var(--fg);border-color:var(--c1)}
 </style>
-<section class="card">
-  <details>
-    <summary>Διαγνωστικά BLE</summary>
-    <p class="mut" style="margin:8px 0">Τι βρέθηκε στη συσκευή — χρήσιμο αν κάτι δεν δουλεύει.</p>
-    <div id="diag">—</div>
-  </details>
+<div id="period">
+  <button aria-pressed="true" data-p="7">7 ημέρες</button>
+  <button aria-pressed="false" data-p="30">30 ημέρες</button>
+  <button aria-pressed="false" data-p="0">Σύνολο</button>
+</div>
+<section id="sum">
+  <div class="stat" style="--k:var(--c1)"><div class="v" id="sSess">0</div><div class="l">Προπονήσεις</div></div>
+  <div class="stat" style="--k:var(--c2)"><div class="v" id="sKm">0</div><div class="l">Χιλιόμετρα</div></div>
+  <div class="stat" style="--k:var(--c4)"><div class="v" id="sTime">0</div><div class="l">Ώρες</div></div>
+  <div class="stat" style="--k:var(--c3)"><div class="v" id="sSteps">0</div><div class="l">Βήματα</div></div>
+  <div class="stat" style="--k:var(--c1)"><div class="v" id="sAvg">0</div><div class="l">Μ.ό. λεπτά</div></div>
+  <div class="stat" style="--k:var(--c5)"><div class="v" id="sKcal">0</div><div class="l">Θερμίδες</div></div>
 </section>
 
-<p class="mut" style="text-align:center;margin:16px 0 0">Χρειάζεται Chrome σε Android και άνοιγμα της σελίδας σε <b>δικό της tab</b> (όχι μέσα στη συνομιλία).</p>
+<style>
+#chartWrap{display:flex;align-items:flex-end;gap:4px;height:120px;margin:14px 0 6px}
+#chartWrap .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:4px;align-items:center}
+#chartWrap .b{width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--c1),var(--c4));min-height:3px;opacity:.9}
+#chartWrap .b.zero{background:var(--card2);opacity:1}
+#chartDays{display:flex;gap:4px}
+#chartDays span{flex:1;text-align:center;font-size:10px;color:var(--mut)}
+</style>
+<section class="card">
+  <div class="lbl">Λεπτά ανά ημέρα — τελευταίες 14</div>
+  <div id="chartWrap"></div>
+  <div id="chartDays"></div>
+</section>
+
+<style>
+#freq div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+#freq div:last-child{border-bottom:0}
+#freq b{font-family:var(--mono)}
+</style>
+<section class="card">
+  <div class="lbl" style="margin-bottom:6px">Συχνότητα</div>
+  <div id="freq"></div>
+</section>
+
+<style>
+#hist{list-style:none;padding:0;margin:0;font-size:14px}
+#hist li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+#hist li:last-child{border-bottom:0}
+#hist .d{color:var(--mut);font-size:12px;min-width:86px}
+#hist .m{flex:1;font-family:var(--mono);font-size:13px}
+#hist .x{background:transparent;border:0;color:var(--mut);padding:4px 8px;font-size:18px;cursor:pointer}
+#histBtns{display:flex;gap:8px;margin-top:12px}#histBtns button{flex:1}
+</style>
+<section class="card">
+  <div class="lbl" style="margin-bottom:6px">Ιστορικό</div>
+  <ul id="hist"></ul>
+  <div id="histBtns"><button class="ghost" id="btnCopy">Αντιγραφή CSV</button></div>
+</section>
+</main>
 
 <script>
 const $=id=>document.getElementById(id);
-const FTMS='00001826-0000-1000-8000-00805f9b34fb';
-const TREADMILL_DATA='00002acd-0000-1000-8000-00805f9b34fb';
-const CONTROL_POINT='00002ad9-0000-1000-8000-00805f9b34fb';
-const SPEED_RANGE='00002ad4-0000-1000-8000-00805f9b34fb';
-const RSC='00001814-0000-1000-8000-00805f9b34fb';
-const RSC_MEAS='00002a53-0000-1000-8000-00805f9b34fb';
-const OPTIONAL=[FTMS,RSC,'0000180d-0000-1000-8000-00805f9b34fb','0000180a-0000-1000-8000-00805f9b34fb','0000180f-0000-1000-8000-00805f9b34fb','0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
+const FTMS='00001826-0000-1000-8000-00805f9b34fb',TREADMILL_DATA='00002acd-0000-1000-8000-00805f9b34fb',
+ CONTROL_POINT='00002ad9-0000-1000-8000-00805f9b34fb',SPEED_RANGE='00002ad4-0000-1000-8000-00805f9b34fb',
+ RSC='00001814-0000-1000-8000-00805f9b34fb',RSC_MEAS='00002a53-0000-1000-8000-00805f9b34fb';
+const OPTIONAL=[FTMS,RSC,'0000180d-0000-1000-8000-00805f9b34fb','0000180a-0000-1000-8000-00805f9b34fb',
+ '0000180f-0000-1000-8000-00805f9b34fb','0000fff0-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb'];
 
-let dev=null, cp=null, target=1.0, minS=0.5, maxS=6.0, stepS=0.1, hasCtl=false;
-let stepSrc='estimate', cadence=0, stepsAcc=0, lastCad=0;
-let base={dist:0,kcal:0,time:0}, cur={speed:0,dist:0,kcal:0,time:0};
-let t0=null, ticker=null, log=[];
+let dev=null,cp=null,target=1.0,minS=0.5,maxS=6.0,stepS=0.1,hasCtl=false;
+let stepSrc='estimate',stepsAcc=0,lastCad=0;
+let cur={speed:0,dist:0,kcal:0,time:0},t0=null,ticker=null,log=[],idleSince=null;
+
+const LS={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},
+          set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 
 function diag(s){log.push(s);$('diag').textContent=log.join('\n');$('diag').scrollTop=1e6}
-function setState(txt,cls){$('stateTxt').textContent=txt;$('dot').className=cls||''}
+function setState(t,c){$('stateTxt').textContent=t;$('dot').className=c||''}
 function fmtT(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
   return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
+const nf=n=>Math.round(n).toLocaleString('el-GR');
+function stepsNow(){return stepSrc==='cadence'?stepsAcc:cur.dist/(parseFloat($('stride').value)||0.62)}
 
 function render(){
   $('mSpeed').textContent=cur.speed.toFixed(1);
   $('mDist').textContent=(cur.dist/1000).toFixed(2);
   $('mKcal').textContent=Math.round(cur.kcal);
   $('mTime').textContent=fmtT(cur.time);
-  let steps;
-  if(stepSrc==='cadence'){steps=stepsAcc}
-  else{const st=parseFloat($('stride').value)||0.62;steps=cur.dist/st}
-  $('mSteps').textContent=Math.round(steps).toLocaleString('el-GR');
-  $('srcTxt').textContent='Πηγή βημάτων: '+(stepSrc==='cadence'?'πραγματική καντέντσα από τον διάδρομο (RSC)':'εκτίμηση από απόσταση ÷ διασκελισμό');
+  $('mSteps').textContent=nf(stepsNow());
+  $('srcTxt').textContent='Πηγή βημάτων: '+(stepSrc==='cadence'?'καντέντσα από τον διάδρομο (RSC)':'εκτίμηση από απόσταση ÷ διασκελισμό');
   $('spdVal').textContent=target.toFixed(1);
 }
 
-/* ---- FTMS Treadmill Data (0x2ACD) ---- */
+/* ================= BLE ================= */
 function parseTreadmill(dv){
   const f=dv.getUint16(0,true);let o=2;const d={};
-  if(!(f&1)){d.speed=dv.getUint16(o,true)/100;o+=2}            // bit0=0 -> instantaneous speed present
-  if(f&2){o+=2}                                                 // average speed
+  if(!(f&1)){d.speed=dv.getUint16(o,true)/100;o+=2}
+  if(f&2)o+=2;
   if(f&4){d.dist=dv.getUint8(o)|dv.getUint8(o+1)<<8|dv.getUint8(o+2)<<16;o+=3}
-  if(f&8){o+=4}                                                 // inclination + ramp
-  if(f&16){o+=4}                                                // elevation gain
-  if(f&32){o+=1}                                                // inst pace
-  if(f&64){o+=1}                                                // avg pace
-  if(f&128){d.kcal=dv.getUint16(o,true);o+=5}                   // total + per hour + per min
+  if(f&8)o+=4; if(f&16)o+=4; if(f&32)o+=1; if(f&64)o+=1;
+  if(f&128){d.kcal=dv.getUint16(o,true);o+=5}
   if(f&256){d.hr=dv.getUint8(o);o+=1}
-  if(f&512){o+=1}                                               // MET
-  if(f&1024){d.time=dv.getUint16(o,true);o+=2}                  // elapsed time
+  if(f&512)o+=1;
+  if(f&1024){d.time=dv.getUint16(o,true);o+=2}
   return d;
 }
-
 function onTreadmill(e){
   const d=parseTreadmill(e.target.value);
   if(d.speed!=null)cur.speed=d.speed;
@@ -208,219 +312,262 @@ function onTreadmill(e){
   if(d.kcal!=null)cur.kcal=d.kcal;
   if(d.time!=null)cur.time=d.time; else if(t0)cur.time=(Date.now()-t0)/1000;
   if(t0===null&&cur.speed>0)t0=Date.now();
-  $('btnSave').disabled=false;
+  if(cur.dist>20)$('btnSave').disabled=false;
+  idleSince=cur.speed>0?null:(idleSince||Date.now());
   render();
 }
-
-/* ---- RSC Measurement (0x2A53) -> real cadence/steps ---- */
 function onRSC(e){
-  const dv=e.target.value, f=dv.getUint8(0);
-  const cad=dv.getUint8(3);                                      // steps per minute
-  const now=Date.now();
-  if(lastCad&&cad>0){stepsAcc+=cad*((now-lastCad)/60000)}
-  lastCad=now;cadence=cad;
+  const dv=e.target.value,f=dv.getUint8(0),cad=dv.getUint8(3),now=Date.now();
+  if(lastCad&&cad>0)stepsAcc+=cad*((now-lastCad)/60000);
+  lastCad=now;
   if(cad>0)stepSrc='cadence';
   if(f&2){const tot=dv.getUint32(f&1?6:4,true)/10;if(tot>0)cur.dist=tot}
   render();
 }
-
-/* ---- Control Point ---- */
-async function cpWrite(bytes,what){
-  if(!cp)return false;
-  try{await cp.writeValueWithResponse(new Uint8Array(bytes));diag('CP → '+what+' ok');return true}
-  catch(err){diag('CP → '+what+' ΑΠΕΤΥΧΕ: '+err.message);return false}
-}
+async function cpWrite(b,w){if(!cp)return false;
+  try{await cp.writeValueWithResponse(new Uint8Array(b));diag('CP → '+w+' ok');return true}
+  catch(e){diag('CP → '+w+' ΑΠΕΤΥΧΕ: '+e.message);return false}}
 const requestControl=()=>cpWrite([0x00],'request control');
-const doStart=()=>cpWrite([0x07],'start/resume');
-const doStop =()=>cpWrite([0x08,0x01],'stop');
-const setSpeed=v=>cpWrite([0x02,(Math.round(v*100))&0xff,(Math.round(v*100)>>8)&0xff],'set speed '+v.toFixed(1));
+const doStart=()=>cpWrite([0x07],'start');
+const doStop=()=>cpWrite([0x08,0x01],'stop');
+const setSpeed=v=>cpWrite([0x02,(Math.round(v*100))&0xff,(Math.round(v*100)>>8)&0xff],'speed '+v.toFixed(1));
 
-/* ---- Connect ---- */
+async function hookUp(gatt){
+  const svcs=await gatt.getPrimaryServices();
+  diag('Services: '+svcs.map(s=>s.uuid).join(', '));
+  const ftms=svcs.find(s=>s.uuid===FTMS);
+  if(ftms){
+    const chs=await ftms.getCharacteristics();
+    diag('FTMS chars: '+chs.map(c=>c.uuid.slice(4,8)+(c.properties.notify?'(n)':'')+(c.properties.write?'(w)':'')).join(' '));
+    const td=chs.find(c=>c.uuid===TREADMILL_DATA);
+    if(td){await td.startNotifications();td.addEventListener('characteristicvaluechanged',onTreadmill);diag('✓ Treadmill Data')}
+    else diag('⚠ χωρίς Treadmill Data (0x2ACD)');
+    const sr=chs.find(c=>c.uuid===SPEED_RANGE);
+    if(sr){try{const v=await sr.readValue();minS=v.getUint16(0,true)/100;maxS=v.getUint16(2,true)/100;
+      stepS=Math.max(0.1,v.getUint16(4,true)/100);diag('Ταχύτητα '+minS+'–'+maxS+' βήμα '+stepS);
+      target=Math.min(Math.max(target,minS),maxS)}catch(e){}}
+    cp=chs.find(c=>c.uuid===CONTROL_POINT)||null;
+    if(cp){try{await cp.startNotifications();cp.addEventListener('characteristicvaluechanged',ev=>{
+      const b=new Uint8Array(ev.target.value.buffer);diag('CP ← '+[...b].map(x=>x.toString(16).padStart(2,'0')).join(' '))})}catch(e){}
+      hasCtl=await requestControl()}
+  } else diag('⚠ χωρίς FTMS service');
+  const rsc=svcs.find(s=>s.uuid===RSC);
+  if(rsc){try{const m=await rsc.getCharacteristic(RSC_MEAS);await m.startNotifications();
+    m.addEventListener('characteristicvaluechanged',onRSC);diag('✓ RSC — πραγματικά βήματα')}catch(e){diag('RSC: '+e.message)}}
+}
 async function connect(any){
-  if(!navigator.bluetooth){
-    setState('Το Web Bluetooth δεν υποστηρίζεται','bad');
-    $('hint').innerHTML='Άνοιξε τη σελίδα σε <b>Chrome</b> στο Android, σε δικό της tab.';
-    return;
-  }
+  if(!navigator.bluetooth){setState('Το Web Bluetooth δεν υποστηρίζεται','bad');
+    $('hint').innerHTML='Άνοιξε τη σελίδα σε <b>Chrome στο Android</b>, σε δικό της tab.';return}
   try{
     setState('Αναζήτηση…','busy');
     dev=await navigator.bluetooth.requestDevice(any
       ?{acceptAllDevices:true,optionalServices:OPTIONAL}
       :{filters:[{services:[FTMS]},{namePrefix:'YS'},{namePrefix:'YESOUL'}],optionalServices:OPTIONAL});
-    diag('Συσκευή: '+(dev.name||'(χωρίς όνομα)')+'  id='+dev.id);
-    dev.addEventListener('gattserverdisconnected',onDisc);
+    diag('Συσκευή: '+(dev.name||'(χωρίς όνομα)'));
+    dev.addEventListener('gattserverdisconnected',()=>onDisc());
     setState('Σύνδεση…','busy');
-    const gatt=await dev.gatt.connect();
-    const svcs=await gatt.getPrimaryServices();
-    diag('Services: '+svcs.map(s=>s.uuid).join(', '));
-
-    let ftms=svcs.find(s=>s.uuid===FTMS);
-    if(ftms){
-      const chs=await ftms.getCharacteristics();
-      diag('FTMS chars: '+chs.map(c=>c.uuid.slice(4,8)+(c.properties.notify?'(n)':'')+(c.properties.write?'(w)':'')).join(' '));
-      const td=chs.find(c=>c.uuid===TREADMILL_DATA);
-      if(td){await td.startNotifications();td.addEventListener('characteristicvaluechanged',onTreadmill);diag('✓ Treadmill Data ενεργό')}
-      else diag('⚠ Δεν βρέθηκε Treadmill Data (0x2ACD)');
-      const sr=chs.find(c=>c.uuid===SPEED_RANGE);
-      if(sr){const v=await sr.readValue();minS=v.getUint16(0,true)/100;maxS=v.getUint16(2,true)/100;stepS=Math.max(0.1,v.getUint16(4,true)/100);
-        diag('Εύρος ταχύτητας: '+minS+'–'+maxS+' βήμα '+stepS);target=Math.max(minS,1.0)}
-      cp=chs.find(c=>c.uuid===CONTROL_POINT)||null;
-      if(cp){try{await cp.startNotifications();cp.addEventListener('characteristicvaluechanged',ev=>{
-          const b=new Uint8Array(ev.target.value.buffer);diag('CP ← '+[...b].map(x=>x.toString(16).padStart(2,'0')).join(' '))})}catch(e){}
-        hasCtl=await requestControl();
-      }
-    } else diag('⚠ Δεν υπάρχει FTMS service — ο διάδρομος ίσως χρησιμοποιεί δικό του πρωτόκολλο');
-
-    const rsc=svcs.find(s=>s.uuid===RSC);
-    if(rsc){try{const m=await rsc.getCharacteristic(RSC_MEAS);await m.startNotifications();
-      m.addEventListener('characteristicvaluechanged',onRSC);diag('✓ RSC ενεργό — πραγματικά βήματα')}catch(e){diag('RSC: '+e.message)}}
-
+    await hookUp(await dev.gatt.connect());
     setState('Συνδεδεμένο: '+(dev.name||'συσκευή'),'on');
-    $('btnConnect').disabled=$('btnConnectAny').disabled=true;
-    $('btnDisconnect').disabled=false;
+    $('btnConnect').disabled=$('btnConnectAny').disabled=true;$('btnDisconnect').disabled=false;
     $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=!hasCtl;
     $('noctl').style.display=hasCtl?'none':'block';
     wakeOn();
-    if(!ticker)ticker=setInterval(()=>{if(cur.speed>0&&t0)cur.time=(Date.now()-t0)/1000;render()},1000);
+    if(!ticker)ticker=setInterval(tick,1000);
     render();
   }catch(err){
     if(err.name==='NotFoundError')setState('Δεν επιλέχθηκε συσκευή','');
     else{setState('Σφάλμα: '+err.message,'bad');diag('ΣΦΑΛΜΑ: '+err.name+' — '+err.message)}
   }
 }
-
-/* ---- Screen Wake Lock: keep the phone awake while training ---- */
-let wake=null;
-async function wakeOn(){
-  if(!$('wakeChk').checked||!('wakeLock' in navigator))return;
-  try{wake=await navigator.wakeLock.request('screen');
-    wake.addEventListener('release',()=>{wake=null});
-    diag('✓ Οθόνη κλειδωμένη (wake lock)')}
-  catch(e){diag('Wake lock: '+e.message)}
-}
-async function wakeOff(){try{await wake?.release()}catch(e){}wake=null}
-document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible'&&!wake&&dev&&dev.gatt&&dev.gatt.connected)wakeOn();
-});
-$('wakeChk').addEventListener('change',()=>$('wakeChk').checked?wakeOn():wakeOff());
-
-/* ---- Auto-reconnect after a dropout ---- */
 let reTries=0,reTimer=null;
 async function tryReconnect(){
-  if(!dev||!$('wakeChk')||reTries>=10){if(reTries>=10)setState('Δεν επανασυνδέθηκε — πάτα Σύνδεση','bad');return}
-  reTries++;
-  setState('Επανασύνδεση… ('+reTries+')','busy');
-  try{
-    const gatt=await dev.gatt.connect();
-    const svcs=await gatt.getPrimaryServices();
-    const ftms=svcs.find(s=>s.uuid===FTMS);
-    if(ftms){const chs=await ftms.getCharacteristics();
-      const td=chs.find(c=>c.uuid===TREADMILL_DATA);
-      if(td){await td.startNotifications();td.addEventListener('characteristicvaluechanged',onTreadmill)}
-      cp=chs.find(c=>c.uuid===CONTROL_POINT)||null;
-      if(cp)hasCtl=await requestControl();
-    }
-    const rsc=svcs.find(s=>s.uuid===RSC);
-    if(rsc){try{const m=await rsc.getCharacteristic(RSC_MEAS);await m.startNotifications();
-      m.addEventListener('characteristicvaluechanged',onRSC)}catch(e){}}
-    reTries=0;
+  if(!dev){return}
+  if(reTries>=10){setState('Δεν επανασυνδέθηκε — πάτα Σύνδεση','bad');
+    $('btnConnect').disabled=$('btnConnectAny').disabled=false;return}
+  reTries++;setState('Επανασύνδεση… ('+reTries+')','busy');
+  try{await hookUp(await dev.gatt.connect());reTries=0;
     setState('Συνδεδεμένο: '+(dev.name||'συσκευή'),'on');
     $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=!hasCtl;
-    diag('✓ επανασύνδεση ok');
-    wakeOn();
-  }catch(e){diag('επανασύνδεση '+reTries+' απέτυχε: '+e.message);
+    diag('✓ επανασύνδεση ok');wakeOn()}
+  catch(e){diag('επανασύνδεση '+reTries+' απέτυχε: '+e.message);
     reTimer=setTimeout(tryReconnect,Math.min(2000*reTries,10000))}
 }
-
 function onDisc(manual){
   cp=null;hasCtl=false;
   $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=true;
   diag('— αποσύνδεση —');
-  if(manual===true||!dev){
-    setState('Αποσυνδέθηκε','bad');
-    $('btnConnect').disabled=$('btnConnectAny').disabled=false;
-    $('btnDisconnect').disabled=true;wakeOff();return;
-  }
+  if(manual===true||!dev){setState('Αποσυνδέθηκε','bad');
+    $('btnConnect').disabled=$('btnConnectAny').disabled=false;$('btnDisconnect').disabled=true;wakeOff();return}
   reTries=0;clearTimeout(reTimer);tryReconnect();
 }
 
-/* ---- History (best effort) ---- */
+/* ============ wake lock ============ */
+let wake=null;
+async function wakeOn(){
+  if(!$('wakeChk').checked||!('wakeLock' in navigator))return;
+  try{wake=await navigator.wakeLock.request('screen');
+    wake.addEventListener('release',()=>{wake=null});diag('✓ οθόνη κλειδωμένη')}
+  catch(e){diag('Wake lock: '+e.message)}
+}
+async function wakeOff(){try{await wake?.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&!wake&&dev?.gatt?.connected)wakeOn()});
+$('wakeChk').addEventListener('change',()=>$('wakeChk').checked?wakeOn():wakeOff());
+
+/* ============ ticking + auto-save ============ */
+function tick(){
+  if(cur.speed>0&&t0)cur.time=(Date.now()-t0)/1000;
+  if(idleSince&&cur.dist>50&&Date.now()-idleSince>90000){saveSession(true)}
+  if(calStart!==null)calLive();
+  render();
+}
+
+/* ============ history & stats ============ */
 const KEY='yesoul-w2-history-v1';
 function loadHist(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function saveHist(h){try{localStorage.setItem(KEY,JSON.stringify(h.slice(-50)))}catch(e){}}
+function saveHist(h){LS.set(KEY,JSON.stringify(h.slice(-500)))}
+function saveSession(auto){
+  if(cur.dist<20)return;
+  const h=loadHist();
+  h.push({at:Date.now(),km:cur.dist/1000,steps:stepsNow(),sec:cur.time,kcal:Math.round(cur.kcal)});
+  saveHist(h);resetSession();drawAll();
+  diag(auto?'✓ αυτόματη αποθήκευση':'✓ αποθήκευση');
+  if(auto)setState('Αποθηκεύτηκε αυτόματα','on');
+}
+function resetSession(){cur={speed:0,dist:0,kcal:0,time:0};stepsAcc=0;t0=null;lastCad=0;idleSince=null;
+  $('btnSave').disabled=true;render()}
+
+const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+let period=7;
+
+function drawStats(){
+  const h=loadHist(),now=Date.now();
+  const cut=period?now-period*864e5:0;
+  const sel=h.filter(s=>s.at>=cut);
+  const km=sel.reduce((a,s)=>a+s.km,0), sec=sel.reduce((a,s)=>a+s.sec,0),
+        st=sel.reduce((a,s)=>a+s.steps,0), kc=sel.reduce((a,s)=>a+s.kcal,0);
+  $('sSess').textContent=sel.length;
+  $('sKm').textContent=km.toFixed(1);
+  $('sTime').textContent=(sec/3600).toFixed(1);
+  $('sSteps').textContent=st>=10000?Math.round(st/1000)+'k':nf(st);
+  $('sAvg').textContent=sel.length?Math.round(sec/60/sel.length):0;
+  $('sKcal').textContent=nf(kc);
+
+  /* goals */
+  const todayK=dayKey(now);
+  const todaySteps=h.filter(s=>dayKey(s.at)===todayK).reduce((a,s)=>a+s.steps,0);
+  const ws=weekStart();
+  const weekMin=h.filter(s=>s.at>=ws).reduce((a,s)=>a+s.sec,0)/60;
+  const gs=+$('goalSteps').value||8000, gm=+$('goalMin').value||150;
+  $('gStepsNow').textContent=nf(todaySteps);
+  $('gStepsBar').style.width=Math.min(100,todaySteps/gs*100)+'%';
+  $('gStepsSub').textContent=todaySteps>=gs?'Στόχος καλυμμένος ✓':'Μένουν '+nf(gs-todaySteps)+' από '+nf(gs);
+  $('gMinNow').textContent=Math.round(weekMin);
+  $('gMinBar').style.width=Math.min(100,weekMin/gm*100)+'%';
+  $('gMinSub').textContent=weekMin>=gm?'Στόχος καλυμμένος ✓':'Μένουν '+Math.round(gm-weekMin)+' λεπτά από '+gm;
+
+  /* 14-day chart */
+  const days=[],names=['Κυ','Δε','Τρ','Τε','Πε','Πα','Σα'];
+  for(let i=13;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}
+  const perDay=days.map(d=>h.filter(s=>dayKey(s.at)===dayKey(d)).reduce((a,s)=>a+s.sec,0)/60);
+  const mx=Math.max(10,...perDay);
+  $('chartWrap').innerHTML=perDay.map(m=>'<div class="col"><div class="b'+(m?'':' zero')+
+    '" style="height:'+Math.max(2,m/mx*100)+'%" title="'+Math.round(m)+'′"></div></div>').join('');
+  $('chartDays').innerHTML=days.map(d=>'<span>'+names[d.getDay()]+'</span>').join('');
+
+  /* frequency */
+  const last30=h.filter(s=>s.at>=now-30*864e5);
+  const uniq=[...new Set(last30.map(s=>dayKey(s.at)))].length;
+  const lastAt=h.length?h[h.length-1].at:null;
+  const ago=lastAt?Math.floor((now-lastAt)/864e5):null;
+  let streak=0;{const set=new Set(h.map(s=>dayKey(s.at)));const d=new Date();d.setHours(0,0,0,0);
+    if(!set.has(dayKey(d)))d.setDate(d.getDate()-1);
+    while(set.has(dayKey(d))){streak++;d.setDate(d.getDate()-1)}}
+  $('freq').innerHTML=
+    '<div><span>Ημέρες με προπόνηση (30 ημέρες)</span><b>'+uniq+'</b></div>'+
+    '<div><span>Μέσος όρος ανά εβδομάδα</span><b>'+(uniq/30*7).toFixed(1)+' ημέρες</b></div>'+
+    '<div><span>Σερί συνεχόμενων ημερών</span><b>'+streak+'</b></div>'+
+    '<div><span>Τελευταία φορά</span><b>'+(ago===null?'—':ago===0?'σήμερα':ago===1?'χθες':'πριν '+ago+' ημέρες')+'</b></div>';
+}
 function drawHist(){
   const h=loadHist(),ul=$('hist');
-  ul.innerHTML=h.length?'':'<li class="mut">Καμία προπόνηση ακόμα.</li>';
-  [...h].reverse().forEach(s=>{
+  if(!h.length){ul.innerHTML='<li class="mut">Καμία προπόνηση ακόμα.</li>';return}
+  ul.innerHTML='';
+  h.slice(-30).reverse().forEach(s=>{
     const li=document.createElement('li');
     li.innerHTML='<span class="d">'+new Date(s.at).toLocaleString('el-GR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+
-      '</span><span>'+(s.km).toFixed(2)+' km · '+Math.round(s.steps).toLocaleString('el-GR')+' βήματα · '+fmtT(s.sec)+'</span>';
-    ul.appendChild(li)});
+      '</span><span class="m">'+s.km.toFixed(2)+' km · '+nf(s.steps)+' βήμ · '+Math.round(s.sec/60)+'′</span>';
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='Διαγραφή';
+    x.onclick=()=>{const all=loadHist();const i=all.findIndex(a=>a.at===s.at);if(i>-1){all.splice(i,1);saveHist(all);drawAll()}};
+    li.appendChild(x);ul.appendChild(li)});
 }
-$('btnSave').onclick=()=>{
-  const st=parseFloat($('stride').value)||0.62;
-  const steps=stepSrc==='cadence'?stepsAcc:cur.dist/st;
-  const h=loadHist();h.push({at:Date.now(),km:cur.dist/1000,steps,sec:cur.time,kcal:Math.round(cur.kcal)});
-  saveHist(h);drawHist();
-  base={dist:0,kcal:0,time:0};cur={speed:0,dist:0,kcal:0,time:0};stepsAcc=0;t0=null;lastCad=0;render();
-};
-$('btnCopy').onclick=async()=>{
-  const h=loadHist();
-  const csv='ημερομηνία;km;βήματα;δευτερόλεπτα;kcal\n'+h.map(s=>
-    [new Date(s.at).toLocaleString('el-GR'),s.km.toFixed(2).replace('.',','),Math.round(s.steps),Math.round(s.sec),s.kcal].join(';')).join('\n');
-  try{await navigator.clipboard.writeText(csv);$('btnCopy').textContent='Αντιγράφηκε ✓';setTimeout(()=>$('btnCopy').textContent='Αντιγραφή CSV',1500)}
-  catch(e){$('btnCopy').textContent='Δεν έγινε αντιγραφή'}
-};
+const drawAll=()=>{drawStats();drawHist()};
 
-/* ---- Calibration: measure the real stride length ---- */
-let calStart=null, calTimer=null;
-function calLive(){
-  if(calStart===null)return;
-  const m=cur.dist-calStart;
-  $('calLive').textContent='Απόσταση μέχρι τώρα: '+m.toFixed(1)+' m';
-}
-$('btnCalStart').onclick=()=>{
-  calStart=cur.dist;
-  $('btnCalStart').hidden=true;
-  $('calStep2').hidden=false;
+/* ============ calibration ============ */
+let calStart=null;
+function calLive(){if(calStart===null)return;
+  $('calLive').textContent='Απόσταση μέχρι τώρα: '+(cur.dist-calStart).toFixed(1)+' m'}
+$('btnCalStart').onclick=()=>{calStart=cur.dist;$('btnCalStart').hidden=true;$('calStep2').hidden=false;
   $('calResult').textContent='';$('calResult').className='';
   $('calHint').textContent='Περπάτα και μέτρα τα βήματα. Όταν σταματήσεις το μέτρημα, γράψε πόσα έκανες.';
-  calLive();calTimer=setInterval(calLive,1000);
-};
-function calEnd(){clearInterval(calTimer);calTimer=null;calStart=null;
-  $('btnCalStart').hidden=false;$('calStep2').hidden=true;
-  $('calHint').textContent='Ξεκίνα να περπατάς, πάτα Έναρξη μέτρησης και μέτρα τα βήματά σου (50-100 αρκούν).';
-}
+  calLive();if(!ticker)ticker=setInterval(tick,1000)};
+function calEnd(){calStart=null;$('btnCalStart').hidden=false;$('calStep2').hidden=true;
+  $('calHint').textContent='Ξεκίνα να περπατάς, πάτα Έναρξη μέτρησης και μέτρα τα βήματά σου (50-100 αρκούν).'}
 $('btnCalCancel').onclick=()=>{calEnd();$('calSteps').value=''};
 $('btnCalDone').onclick=()=>{
-  const n=parseInt($('calSteps').value,10);
-  const m=cur.dist-(calStart===null?cur.dist:calStart);
-  const r=$('calResult');
+  const n=parseInt($('calSteps').value,10),m=cur.dist-(calStart===null?cur.dist:calStart),r=$('calResult');
   if(!n||n<5){r.className='bad';r.textContent='Γράψε πόσα βήματα μέτρησες (τουλάχιστον 5).';return}
-  if(m<2){r.className='bad';r.textContent='Η απόσταση δεν προχώρησε — ελέγξε ότι ο διάδρομος είναι συνδεδεμένος και κινείται.';return}
+  if(m<2){r.className='bad';r.textContent='Η απόσταση δεν προχώρησε — έλεγξε ότι ο διάδρομος είναι συνδεδεμένος και κινείται.';return}
   const stride=m/n;
   if(stride<0.25||stride>1.5){r.className='bad';
-    r.textContent='Βγήκε '+stride.toFixed(2)+' m — μάλλον έγινε λάθος στο μέτρημα. Δοκίμασε ξανά με περισσότερα βήματα.';return}
-  $('stride').value=stride.toFixed(2);
-  try{localStorage.setItem('yesoul-stride',stride.toFixed(2))}catch(e){}
-  r.className='';
-  r.textContent='✓ Διασκελισμός: '+stride.toFixed(2)+' m ('+m.toFixed(1)+' m σε '+n+' βήματα). Αποθηκεύτηκε — τα βήματα διορθώθηκαν και αναδρομικά.';
+    r.textContent='Βγήκε '+stride.toFixed(2)+' m — μάλλον έγινε λάθος. Δοκίμασε ξανά με περισσότερα βήματα.';return}
+  $('stride').value=stride.toFixed(2);LS.set('yesoul-stride',stride.toFixed(2));
+  r.className='';r.textContent='✓ Διασκελισμός: '+stride.toFixed(2)+' m ('+m.toFixed(1)+' m σε '+n+' βήματα). Αποθηκεύτηκε.';
   $('calSteps').value='';calEnd();render();
 };
 
-/* ---- Wiring ---- */
+/* ============ wiring ============ */
 $('btnConnect').onclick=()=>connect(false);
 $('btnConnectAny').onclick=()=>connect(true);
-$('btnDisconnect').onclick=()=>{clearTimeout(reTimer);const d=dev;dev=null;try{d&&d.gatt.connected&&d.gatt.disconnect()}catch(e){}onDisc(true)};
+$('btnDisconnect').onclick=()=>{clearTimeout(reTimer);const d=dev;dev=null;
+  try{d&&d.gatt.connected&&d.gatt.disconnect()}catch(e){}onDisc(true)};
 $('btnMinus').onclick=()=>{target=Math.max(minS,+(target-stepS).toFixed(2));render();if(hasCtl)setSpeed(target)};
-$('btnPlus').onclick =()=>{target=Math.min(maxS,+(target+stepS).toFixed(2));render();if(hasCtl)setSpeed(target)};
+$('btnPlus').onclick=()=>{target=Math.min(maxS,+(target+stepS).toFixed(2));render();if(hasCtl)setSpeed(target)};
 $('btnApply').onclick=()=>setSpeed(target);
 $('btnStart').onclick=async()=>{await requestControl();await doStart();if(t0===null)t0=Date.now()};
-$('btnStop').onclick =()=>doStop();
+$('btnStop').onclick=()=>doStop();
+$('btnSave').onclick=()=>saveSession(false);
+$('btnReset').onclick=()=>resetSession();
 $('stride').oninput=render;
-try{const s=localStorage.getItem('yesoul-stride');if(s)$('stride').value=s}catch(e){}
-$('stride').addEventListener('change',()=>{try{localStorage.setItem('yesoul-stride',$('stride').value)}catch(e){}});
-drawHist();render();
+$('stride').addEventListener('change',()=>LS.set('yesoul-stride',$('stride').value));
+$('btnCopy').onclick=async()=>{
+  const h=loadHist();
+  const csv='ημερομηνία;km;βήματα;λεπτά;kcal\n'+h.map(s=>[new Date(s.at).toLocaleString('el-GR'),
+    s.km.toFixed(2).replace('.',','),Math.round(s.steps),Math.round(s.sec/60),s.kcal].join(';')).join('\n');
+  try{await navigator.clipboard.writeText(csv);$('btnCopy').textContent='Αντιγράφηκε ✓';
+    setTimeout(()=>$('btnCopy').textContent='Αντιγραφή CSV',1500)}
+  catch(e){$('btnCopy').textContent='Δεν έγινε αντιγραφή'}};
+['goalSteps','goalMin'].forEach(id=>$(id).addEventListener('input',()=>{LS.set('yesoul-'+id,$(id).value);drawStats()}));
+[...document.querySelectorAll('#period button')].forEach(b=>b.onclick=()=>{
+  period=+b.dataset.p;[...document.querySelectorAll('#period button')].forEach(o=>o.setAttribute('aria-pressed',o===b));
+  drawStats()});
+
+function show(stats){
+  $('viewTrain').hidden=stats;$('viewStats').hidden=!stats;
+  $('tabTrain').setAttribute('aria-selected',!stats);$('tabStats').setAttribute('aria-selected',stats);
+  location.hash=stats?'stats':'train';
+  if(stats)drawAll();
+}
+$('tabTrain').onclick=()=>show(false);
+$('tabStats').onclick=()=>show(true);
+addEventListener('hashchange',()=>show(location.hash==='#stats'));
+
+/* init */
+$('stride').value=LS.get('yesoul-stride','0.62');
+$('goalSteps').value=LS.get('yesoul-goalSteps','8000');
+$('goalMin').value=LS.get('yesoul-goalMin','150');
+drawAll();render();show(location.hash==='#stats');
 if(!navigator.bluetooth){setState('Το Web Bluetooth δεν υποστηρίζεται εδώ','bad');
   $('hint').innerHTML='Άνοιξε τη σελίδα σε <b>Chrome στο Android</b>, σε δικό της tab.'}
 </script>
