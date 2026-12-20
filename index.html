@@ -120,6 +120,10 @@ h1{font-size:19px;margin:0;background:linear-gradient(90deg,var(--c1),var(--c4))
 #calResult:not(:empty){margin-top:10px;padding:10px;border-radius:10px;background:rgba(54,199,126,.12);border:1px solid var(--c2);font-size:13px}
 #calResult.bad{background:rgba(242,86,77,.12);border-color:var(--c5)}
 #srcTxt{margin-top:9px;font-size:13px;color:var(--mut)}
+#calPts{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px;font-size:12px}
+#calPts .pt{display:inline-flex;align-items:center;gap:4px;background:var(--card2);border:1px solid var(--line);
+ border-radius:99px;padding:4px 6px 4px 10px;font-family:var(--mono)}
+#calPts .pt button{background:transparent;border:0;color:var(--mut);padding:0 4px;font-size:14px;cursor:pointer}
 label.fld{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px}
 </style>
 <section class="card">
@@ -148,6 +152,7 @@ label.fld{display:block;font-size:13px;color:var(--mut);margin:10px 0 6px}
       </div>
     </div>
     <div id="calResult"></div>
+    <div id="calPts"></div>
   </div>
 </section>
 
@@ -284,7 +289,37 @@ function setState(t,c){$('stateTxt').textContent=t;$('dot').className=c||''}
 function fmtT(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
   return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')}
 const nf=n=>Math.round(n).toLocaleString('el-GR');
-function stepsNow(){return stepSrc==='cadence'?stepsAcc:cur.dist/(parseFloat($('stride').value)||0.62)}
+/* Stride grows with speed, so we keep calibration points (km/h -> m) and
+   interpolate, integrating steps from the distance travelled at each speed. */
+let calPts=[];
+function loadPts(){try{calPts=JSON.parse(LS.get('yesoul-calpts','[]'))}catch(e){calPts=[]}
+  calPts.sort((a,b)=>a.v-b.v)}
+function savePts(){LS.set('yesoul-calpts',JSON.stringify(calPts));drawPts()}
+function strideAt(v){
+  const base=parseFloat($('stride').value)||0.62;
+  if(!calPts.length)return base;
+  if(calPts.length===1)return calPts[0].s;
+  if(v<=calPts[0].v)return calPts[0].s;
+  if(v>=calPts[calPts.length-1].v)return calPts[calPts.length-1].s;
+  for(let i=1;i<calPts.length;i++){const a=calPts[i-1],b=calPts[i];
+    if(v<=b.v)return a.s+(b.s-a.s)*(v-a.v)/(b.v-a.v)}
+  return base;
+}
+let stepsEst=0,prevDist=0;
+function accrueSteps(){
+  const d=cur.dist-prevDist;
+  if(d>0)stepsEst+=d/Math.max(0.2,strideAt(cur.speed));
+  prevDist=cur.dist;
+}
+function stepsNow(){return stepSrc==='cadence'?stepsAcc:stepsEst}
+function drawPts(){
+  const el=$('calPts');if(!el)return;
+  el.innerHTML=calPts.length
+    ?calPts.map((p,i)=>'<span class="pt">'+p.v.toFixed(1)+' km/h → '+p.s.toFixed(2)+' m'+
+      '<button data-i="'+i+'">×</button></span>').join('')
+    :'<span class="mut">Καμία μέτρηση ακόμα — χρησιμοποιείται η τιμή από πάνω.</span>';
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{calPts.splice(+b.dataset.i,1);savePts()});
+}
 
 function render(){
   $('mSpeed').textContent=cur.speed.toFixed(1);
@@ -324,6 +359,7 @@ function onTreadmill(e){
   if(d.dist!=null){haveFtmsDist=true;cur.dist=feed(d.dist,'d')}
   if(d.kcal!=null)cur.kcal=feed(d.kcal,'k');
   if(t0===null&&cur.speed>0)t0=Date.now();
+  accrueSteps();
   if(cur.dist>20)$('btnSave').disabled=false;
   idleSince=cur.speed>0?null:(idleSince||Date.now());
   render();
@@ -336,10 +372,24 @@ function onRSC(e){
   if((f&2)&&!haveFtmsDist){const tot=dv.getUint32(f&1?6:4,true)/10;if(tot>0)cur.dist=feed(tot,'d')}
   render();
 }
+const hex=dv=>[...new Uint8Array(dv.buffer)].map(x=>x.toString(16).padStart(2,'0')).join(' ');
+const STATUS={0x01:'reset',0x02:'stop by user',0x03:'pause by user',0x04:'stopped safety key',
+  0x05:'started/resumed',0x06:'target speed changed',0x13:'spin down',0x14:'targeted cadence'};
+function onStatus(uuid,dv){
+  const b=new Uint8Array(dv.buffer);
+  diag((uuid.slice(4,8)==='2ada'?'Status':'Training')+' ← '+hex(dv)+
+    (uuid.slice(4,8)==='2ada'&&STATUS[b[0]]?'  ('+STATUS[b[0]]+')':''));
+}
+const vseen={};
+function onVendor(id,dv){
+  vseen[id]=(vseen[id]||0)+1;
+  if(vseen[id]<=12||vseen[id]%25===0)diag('fff0 '+id+' ← '+hex(dv));
+}
 async function cpWrite(b,w){if(!cp)return false;
   try{await cp.writeValueWithResponse(new Uint8Array(b));diag('CP → '+w+' ok');return true}
   catch(e){diag('CP → '+w+' ΑΠΕΤΥΧΕ: '+e.message);return false}}
-const requestControl=()=>cpWrite([0x00],'request control');
+let ctlGranted=false;
+const requestControl=async()=>{if(ctlGranted)return true;ctlGranted=await cpWrite([0x00],'request control');return ctlGranted};
 const doStart=()=>cpWrite([0x07],'start');
 const doStop=()=>cpWrite([0x08,0x01],'stop');
 const setSpeed=v=>cpWrite([0x02,(Math.round(v*100))&0xff,(Math.round(v*100)>>8)&0xff],'speed '+v.toFixed(1));
@@ -358,11 +408,30 @@ async function hookUp(gatt){
     if(sr){try{const v=await sr.readValue();minS=v.getUint16(0,true)/100;maxS=v.getUint16(2,true)/100;
       stepS=Math.max(0.1,v.getUint16(4,true)/100);diag('Ταχύτητα '+minS+'–'+maxS+' βήμα '+stepS);
       target=Math.min(Math.max(target,minS),maxS)}catch(e){}}
+    /* machine feature bits */
+    const fc=chs.find(c=>c.uuid==='00002acc-0000-1000-8000-00805f9b34fb');
+    if(fc){try{const v=await fc.readValue();diag('Feature: '+hex(v))}catch(e){}}
+    /* machine + training status: real start/stop/reset events */
+    for(const u of ['00002ada-0000-1000-8000-00805f9b34fb','00002ad3-0000-1000-8000-00805f9b34fb']){
+      const c=chs.find(x=>x.uuid===u);
+      if(c&&c.properties.notify){try{await c.startNotifications();
+        c.addEventListener('characteristicvaluechanged',ev=>onStatus(u,ev.target.value))}catch(e){}}}
     cp=chs.find(c=>c.uuid===CONTROL_POINT)||null;
     if(cp){try{await cp.startNotifications();cp.addEventListener('characteristicvaluechanged',ev=>{
-      const b=new Uint8Array(ev.target.value.buffer);diag('CP ← '+[...b].map(x=>x.toString(16).padStart(2,'0')).join(' '))})}catch(e){}
+      diag('CP ← '+hex(ev.target.value))})}catch(e){}
       hasCtl=await requestControl()}
   } else diag('⚠ χωρίς FTMS service');
+  /* vendor service — may carry extra counters such as steps */
+  const vend=svcs.find(s=>s.uuid.startsWith('0000fff0'));
+  if(vend){try{
+    const vcs=await vend.getCharacteristics();
+    diag('fff0 chars: '+vcs.map(c=>c.uuid.slice(4,8)+(c.properties.notify?'(n)':'')+
+      (c.properties.read?'(r)':'')+(c.properties.write?'(w)':'')).join(' '));
+    for(const c of vcs){
+      if(c.properties.read){try{diag('fff0 '+c.uuid.slice(4,8)+' read: '+hex(await c.readValue()))}catch(e){}}
+      if(c.properties.notify){try{await c.startNotifications();
+        c.addEventListener('characteristicvaluechanged',ev=>onVendor(c.uuid.slice(4,8),ev.target.value))}catch(e){}}}
+  }catch(e){diag('fff0: '+e.message)}}
   const rsc=svcs.find(s=>s.uuid===RSC);
   if(rsc){try{const m=await rsc.getCharacteristic(RSC_MEAS);await m.startNotifications();
     m.addEventListener('characteristicvaluechanged',onRSC);diag('✓ RSC — πραγματικά βήματα')}catch(e){diag('RSC: '+e.message)}}
@@ -405,7 +474,7 @@ async function tryReconnect(){
     reTimer=setTimeout(tryReconnect,Math.min(2000*reTries,10000))}
 }
 function onDisc(manual){
-  cp=null;hasCtl=false;
+  cp=null;hasCtl=false;ctlGranted=false;
   $('btnStart').disabled=$('btnStop').disabled=$('btnApply').disabled=true;
   diag('— αποσύνδεση —');
   if(manual===true||!dev){setState('Αποσυνδέθηκε','bad');
@@ -451,6 +520,7 @@ function saveSession(auto){
 }
 function resetSession(){cur={speed:0,dist:0,kcal:0,time:0};stepsAcc=0;t0=null;lastCad=0;idleSince=null;
   acc={dBase:0,dLast:null,kBase:0,kLast:null};haveFtmsDist=false;lastTs=Date.now();
+  stepsEst=0;prevDist=0;
   $('btnSave').disabled=true;render()}
 
 const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -535,7 +605,8 @@ const drawAll=()=>{drawStats();drawHist()};
 let calStart=null;
 function calLive(){if(calStart===null)return;
   $('calLive').textContent='Απόσταση μέχρι τώρα: '+(cur.dist-calStart).toFixed(1)+' m'}
-$('btnCalStart').onclick=()=>{calStart=cur.dist;$('btnCalStart').hidden=true;$('calStep2').hidden=false;
+let calT0=0;
+$('btnCalStart').onclick=()=>{calStart=cur.dist;calT0=Date.now();$('btnCalStart').hidden=true;$('calStep2').hidden=false;
   $('calResult').textContent='';$('calResult').className='';
   $('calHint').textContent='Περπάτα και μέτρα τα βήματα. Όταν σταματήσεις το μέτρημα, γράψε πόσα έκανες.';
   calLive();if(!ticker)ticker=setInterval(tick,1000)};
@@ -549,8 +620,12 @@ $('btnCalDone').onclick=()=>{
   const stride=m/n;
   if(stride<0.25||stride>1.5){r.className='bad';
     r.textContent='Βγήκε '+stride.toFixed(2)+' m — μάλλον έγινε λάθος. Δοκίμασε ξανά με περισσότερα βήματα.';return}
+  const mins=(Date.now()-calT0)/60000, v=mins>0.2?(m/1000)/(mins/60):0;
   $('stride').value=stride.toFixed(2);LS.set('yesoul-stride',stride.toFixed(2));
-  r.className='';r.textContent='✓ Διασκελισμός: '+stride.toFixed(2)+' m ('+m.toFixed(1)+' m σε '+n+' βήματα). Αποθηκεύτηκε.';
+  if(v>0.3){calPts=calPts.filter(p=>Math.abs(p.v-v)>0.35);calPts.push({v:+v.toFixed(1),s:+stride.toFixed(2)});
+    calPts.sort((a,b)=>a.v-b.v);savePts()}
+  r.className='';r.textContent='✓ '+stride.toFixed(2)+' m στα '+v.toFixed(1)+' km/h ('+m.toFixed(1)+
+    ' m σε '+n+' βήματα). Αποθηκεύτηκε. Επανάλαβε σε άλλη ταχύτητα για μεγαλύτερη ακρίβεια.';
   $('calSteps').value='';calEnd();render();
 };
 
@@ -592,6 +667,7 @@ addEventListener('hashchange',()=>show(location.hash==='#stats'));
 
 /* init */
 $('stride').value=LS.get('yesoul-stride','0.62');
+loadPts();drawPts();
 $('goalSteps').value=LS.get('yesoul-goalSteps','8000');
 $('goalMin').value=LS.get('yesoul-goalMin','250');
 drawAll();render();show(location.hash==='#stats');
